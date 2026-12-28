@@ -16,6 +16,11 @@
 <Panel id="Row3" class="Row"><Button id="Key6"><Label text="{s:v6}"/></Button><Button id="Key7"><Label text="{s:v7}"/></Button></Panel>
 <Panel id="Row4" class="Row"><Button id="Key8"><Label text="{s:v8}"/></Button><Button id="Key9"><Label text="{s:v9}"/></Button></Panel>
 <Panel id="Row5" class="Row"><Button id="Key10"><Label text="{s:v10}"/></Button><Button id="Key11"><Label text="{s:v11}"/></Button></Panel>
+<Panel id="Row6" class="Row"><Button id="Key12"><Label text="{s:v12}"/></Button><Button id="Key13"><Label text="{s:v13}"/></Button></Panel>
+<Panel id="Row7" class="Row"><Button id="Key14"><Label text="{s:v14}"/></Button><Button id="Key15"><Label text="{s:v15}"/></Button></Panel>
+<Panel id="Row8" class="Row"><Button id="Key16"><Label text="{s:v16}"/></Button><Button id="Key17"><Label text="{s:v17}"/></Button></Panel>
+<Panel id="Row9" class="Row"><Button id="Key18"><Label text="{s:v18}"/></Button><Button id="Key19"><Label text="{s:v19}"/></Button></Panel>
+<Panel id="Row10" class="Row"><Button id="Key20"><Label text="{s:v20}"/></Button><Button id="Key21"><Label text="{s:v21}"/></Button></Panel>
 <Label class="Foot" text="{s:foot}"/>
 </Panel>
 </Panel>

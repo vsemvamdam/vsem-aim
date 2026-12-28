@@ -1,6 +1,6 @@
 """Offline checks to run separately from preparation, after play."""
 from pathlib import Path
-import re,json,xml.etree.ElementTree as ET,subprocess
+import re,json,xml.etree.ElementTree as ET,subprocess,sys
 ROOT=Path(__file__).resolve().parents[1]
 
 def check(kind):
@@ -14,13 +14,15 @@ def check(kind):
     css=(src/f'panorama/styles/custom_game/{name}.css').read_text('utf8')
     tree=ET.parse(src/f'panorama/layout/custom_game/{name}.xml')
     controls=[b.attrib['id'] for b in tree.iter('Button')]
-    assert set(controls)=={'Lang','Close',*('Key'+str(i) for i in range(12))}
+    assert set(controls)=={'Lang','Close',*('Key'+str(i) for i in range(22 if kind=='aim' else 12))}
     assert len(controls)==len(set(controls))
     assert '@' not in css and css.count('{')==css.count('}')
     assert vmap.count('"classname" "string" "worldspawn"')==1
     assert '"classname" "string" "point_script"' in vmap
     assert f'scripts/{name}.vjs' in vmap and f'panorama/layout/custom_game/{name}.vxml' in vmap
-    assert not any(x in vmap+js for x in ['__WORLD__','BASE_MAP','/*PAYLOAD*/','vsem_setup','ClientCommand('])
+    assert not any(x in vmap+js for x in ['__WORLD__','BASE_MAP','/*PAYLOAD*/','vsem_setup'])
+    workshop=kind=='movement' and '--local' not in sys.argv
+    assert 'ClientCommand(' not in js
     assert data==json.loads(js.split('const DATA=',1)[1].split(';\n',1)[0])
     ids=re.findall('"id" "elementid" "([^"]+)"',vmap)
     assert len(ids)==len(set(ids))
@@ -29,11 +31,16 @@ def check(kind):
     if kind!='movement':assert (icons/f'overheadmaps/{name}_radar.png').is_file()
     if kind!='movement':assert (icons/f'map_icons/screenshots/1080p/{name}.png').is_file()
     if kind=='aim':
+        assert vmap.count('"info_player_counterterrorist"')==vmap.count('"info_player_terrorist"')==20
+        assert vmap.count('"point_soundevent"')==2
         for r in (10,16,24):
             for k in (0,1):assert f'"spot{r}_{k}"' in vmap
         assert len(re.findall('"shot[0-9]+"',vmap))==30
         assert vmap.count('"point_nav_walkable"')>=5
     if kind=='movement':
+        assert '/*MAP_SWITCH*/' not in js
+        assert ('exec vsem_trio/' in js)==('--local' in sys.argv)
+        assert ("cmd('map_workshop 3864785603 de_'+k)" in js)==workshop
         assert len(data['spots'])==8
         assert 'info_player_terrorist' not in vmap and 'CMapMesh' not in vmap
         for m,rows in data['spots'].items():
@@ -55,6 +62,6 @@ def check(kind):
     print(name,'source OK')
 if __name__=='__main__':
     for kind in ('aim',):check(kind)
-    subprocess.run(['node',str(ROOT/'qa'/'simulation.mjs')],check=True)
+    subprocess.run(['node',str(ROOT/'qa'/'simulation.mjs'),*sys.argv[1:]],check=True)
 
 

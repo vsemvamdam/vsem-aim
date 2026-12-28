@@ -25,7 +25,7 @@
         if(g.exposed&&(g.retire||t>=g.expires)){
             if(!g.retire)g.streak=0;
             cover(g,b,t);
-            if(g.n>=30){finish();return}
+            if(!timed()&&g.n>=30){finish();return}
         }
         if(!g.exposed&&t>=g.showAt)pop(g,b,t);
         if(g.exposed&&g.running){
@@ -34,7 +34,7 @@
             const dir=A(Math.atan2(-252-q.y,4700-x)*180/Math.PI);
             b.Move({position:V(x,q.y,1),angles:dir,velocity:V(g.dir*g.velocity,0,0)});
         }
-        const head=tr('Range   ','Полигон   ')+g.n+' / 30';
+        const head=tr('Range   ','Полигон   ')+(timed()?(g.duration-t+g.begin).toFixed(1)+' s':g.n+' / 30');
         const stats=g.hits+tr(' hits',' попаданий')+'  ·  '+g.hs+' HS  ·  '+(g.times?Math.round(g.rx*1000/g.times)+' ms':'—');
         bar(head,stats,speeds()[pace]+'    /    '+moves()[runners]+'     E   '+tr('Menu','Меню'));
     }

@@ -68,6 +68,7 @@ def build(kind,sdk,output,logs):
     required.update(p.relative_to(source).as_posix()+'_c' for p in source.rglob('*') if p.suffix in ('.vmat','.vtex'))
     if kind=='movement':
         required.discard(f'resource/overviews/{name}.txt')
+        required.add('models/vsem_movement/guide.vmdl_c')
         required.update('models/vsem_movement/capy'+s+'.vmdl_c' for s in ('','_left','_right','_air','_land'))
     if missing:=required-entries.keys():raise ValueError('Missing assets '+str(sorted(missing)))
     if (source/f'scripts/{name}.js').read_bytes() not in entries[js_key]:

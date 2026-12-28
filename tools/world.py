@@ -62,10 +62,12 @@ class World:
                 B(x+s*(w/2-10),y+delta,(top+base)/2,20,26,h,'wall')
                 B(x+s*(w/2-21),y+delta,top-105,3,10,137,'key')
     def start(self,x,y,z=0,opponents=5):
-        for team,n,dy in [('terrorist',5,0),('counterterrorist',opponents,-76)]:
+        for team,n,dy in [('terrorist',max(5,opponents) if self.kind=='aim' else 5,0),('counterterrorist',opponents,-76)]:
             for i in range(n):
-                offset=(i+1)//2*(1 if i%2 else -1)*62
-                self.ent('info_player_'+team,(x+offset,y+dy,z+5),(0,90,0),enabled=1,priority=0 if i==0 else 2)
+                slot=i%10
+                offset=(slot+1)//2*(1 if slot%2 else -1)*62
+                row=dy+(i//10)*(-76 if dy else 76)
+                self.ent('info_player_'+team,(x+offset,y+row,z+5),(0,90,0),enabled=1,priority=0 if i==0 else 2)
         self.nav(x,y,z)
         self.ent('point_script',(x,y,z+101),targetname='vsem_script',cs_script='scripts/'+self.name+'.vjs')
         self.ent('custom_hud_layout',(x,y,z+118),targetname='vsem_ui',layout='panorama/layout/custom_game/'+self.name+'.vxml',observable='')

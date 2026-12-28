@@ -6,21 +6,23 @@
 
 <a id="english"></a>
 
-## VSEM AIM • 11 solo drills
-Start with `!aim 11` in chat. A bot appears at one of 21 positions across three rows. In Mixed mode, some bots stand still and others run sideways. Each series has 30 appearances. The HUD tracks hits, headshots and average response time on hits.
+## VSEM AIM • 14 solo drills
+Choose a drill, then click Weapon to see all 20 guns. Time offers 15, 30, 45, 60 or 90 seconds and 2, 3, 5 or 10 minutes. Choose Default to use the original rules of each drill. Start with the green button. E returns to the menu during a run.
 
-### Pick a drill
+### Train with bots
+Choose 1–20 bots in drills 07, 08 and 12–14. Use the sound test to hear a regular kill followed by a headshot. Kill feedback has its own on/off switch.
 
-[*]01–05 • Warm up, flick between targets, track a moving mark, test your reaction and practise small corrections.
-[*]06 • Fire 30 shots and check how tightly they group around the centre.
-[*]07 • Take on bots in the arena. Headshots score double.
-[*]08 • Clear Dock, Split or Stack within 45 seconds. Choose two to five bots.
-[*]09–10 • Shoot mint targets while ignoring red ones, or practise transfers across a 15-position grid.
-[*]11 • Pick one of three speeds and choose Mixed, Hold or Run only.
+[*]07 • Bot arena. Each hit moves a bot to a new position. Headshots score double. Choose Hold, Strafe, Rush or Orbit.
+[*]08 • Kill house. Clear Dock, Split or Stack. You start with 100 HP and 45 seconds by default.
+[*]11 • Range. One bot appears at a time across 21 positions in three rows. Choose one of three speeds and Mixed, Hold or Run only. The default series has 30 appearances. A timed series runs until the clock expires. The HUD shows hits, headshots and average response time on hits.
+[*]12 • Headshots only. Body hits leave the target in play.
+[*]13 • Waves. Clear all targets to bring in the next wave.
+[*]14 • Counter-strafe. Only shots fired below 35 units per second count. Watch your speed on the HUD.
+### Wall drills
+01–05 cover warm-up, flicks, tracking, reactions and small corrections. In 06, check the recoil pattern of 30 shots. Timed runs refresh the pattern every 30 shots. In 09, shoot mint targets and ignore red ones. In 10, practise transfers on a 5 × 3 grid.
+
 ### How to play
-Subscribe and open VSEM AIM in CS2 under Play → Workshop Maps. Start a local Custom session alone. Select a drill, pick one of 20 weapons and press Start. Type `!aim 6` for recoil practice or replace 6 with another drill number. Press E or type `!menu` to return. Use `!en` or `!ru` for language.
-
-Wall drills measure bullet impacts. Bot drills have their own scoring. Records persist when CS2 provides local Workshop storage. Designed for one player on a local server.
+Subscribe, open CS2 under Play → Workshop Maps and start VSEM AIM in a local Custom session alone. All drills are available from the menu. Optional chat shortcuts include `!aim 11` for Range, `!aim 12` for Headshots only and `!menu` to go back. Switch languages with the top button or `!en` and `!ru`. Personal bests persist when CS2 provides local Workshop storage.
 
 ### Local installation on Windows
 
@@ -40,21 +42,23 @@ The editable map, materials and scripts are in `projects/vsem_aim/source`. Regen
 
 <a id="русский"></a>
 
-## VSEM AIM • 11 упражнений для одного игрока
-Напишите в чат `!aim 11`. Бот появится на одной из 21 позиции в трёх рядах. В смешанном режиме одни боты стоят на месте, другие бегут вбок. В серии 30 появлений. На экране видны попадания, выстрелы в голову и среднее время реакции при попадании.
+## VSEM AIM • 14 упражнений для одного игрока
+Выберите упражнение и нажмите «Оружие». Все 20 видов оружия видны сразу. В меню «Время» можно выбрать 15, 30, 45, 60 или 90 секунд, а также 2, 3, 5 или 10 минут. Кнопка «По режиму» возвращает стандартные правила упражнения. Зелёная кнопка запускает тренировку. Во время упражнения E открывает меню.
 
-### Выберите упражнение
+### Тренировки с ботами
+В упражнениях 07, 08 и 12–14 можно выбрать от 1 до 20 ботов. Кнопка проверки звука проигрывает сначала обычное убийство, затем хедшот. Звуки убийств можно отключить.
 
-[*]01–05 • Разомнитесь, потренируйте флики, сопровождение цели, реакцию и короткие доводки прицела.
-[*]06 • Сделайте 30 выстрелов и проверьте кучность вокруг центральной отметки.
-[*]07 • Выйдите на арену с ботами. Попадания в голову дают вдвое больше очков.
-[*]08 • Зачистите Dock, Split или Stack за 45 секунд. Выберите от двух до пяти ботов.
-[*]09–10 • Стреляйте по мятным мишеням и пропускайте красные или переводите прицел по сетке из 15 позиций.
-[*]11 • Выберите один из трёх темпов и поведение ботов. Доступны смешанный режим, стрельба по стоящим и только бег.
+[*]07 • Арена ботов. После попадания бот меняет позицию. За попадание в голову дают два очка. Боты могут стоять, стрейфить, делать рывки или бежать по кругу.
+[*]08 • Зачистка. Пройдите Dock, Split или Stack. В начале у вас 100 HP, по умолчанию на зачистку даётся 45 секунд.
+[*]11 • Полигон. Боты появляются по одному на 21 позиции в трёх рядах. Выберите один из трёх темпов и поведение ботов — смешанное, на месте или только бег. По умолчанию в серии 30 появлений. С таймером серия длится до конца отсчёта. На экране видны попадания, хедшоты и среднее время реакции при попадании.
+[*]12 • Только в голову. После попадания в корпус бот остаётся в игре.
+[*]13 • Волны. Уберите все цели, чтобы появилась следующая волна.
+[*]14 • Контрстрейф. Засчитываются выстрелы при скорости ниже 35 ед/с. Текущая скорость видна на экране.
+### Тренировки в тире
+01–05 — разминка, флики, сопровождение, реакция и короткие доводки. В упражнении 06 оцените разброс 30 пуль. С таймером рисунок отдачи обновляется каждые 30 выстрелов. В 09 стреляйте по мятным целям и пропускайте красные. В 10 тренируйте переводы на сетке 5 × 3.
+
 ### Как играть
-Подпишитесь и откройте VSEM AIM в CS2 через «Играть» → «Карты из Мастерской». Запустите локальный режим Custom в одиночку. Выберите упражнение, один из 20 видов оружия и нажмите «Начать». Команда `!aim 6` запускает тренировку отдачи. Подставьте другой номер для смены упражнения. Нажмите E или напишите `!menu` для возврата. Язык меняется через `!ru` и `!en`.
-
-В тире учитываются точки попадания пуль в стену. У упражнений с ботами свои правила подсчёта. Рекорды сохраняются, если CS2 предоставляет локальное хранилище Мастерской. Карта рассчитана на одного игрока на локальном сервере.
+Подпишитесь и откройте VSEM AIM через «Играть» → «Карты из Мастерской» в CS2. Запустите локальный режим Custom в одиночку. Все упражнения доступны из меню. По желанию используйте чат. Команда `!aim 11` откроет полигон, `!aim 12` запустит «Только в голову», а `!menu` вернёт в меню. Язык меняется верхней кнопкой или командами `!ru` и `!en`. Рекорды сохраняются, если CS2 предоставляет локальное хранилище Мастерской.
 
 ### Локальная установка в Windows
 

@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 function load(kind,initial=''){
     let t=0,think,pressed=0,captured=false,saved=initial,ground=true;
-    const events={},fields={},names={},modes=[];
+    const events={},fields={},names={},modes=[],commands=[];
     const p={x:0,y:0,z:2},changes=[];
     const model=()=>({IsValid:()=>true,Teleport(q){this.pos=q.position},Move(q){this.pos=q.position},
-        SetModelScale(n){this.scale=n},FireInput(e){changes.push(e.input)}});
+        SetModelScale(n){this.scale=n},FireInput(e){this.last=e;changes.push(e.input)}});
     const camera={...model(),SetMode:v=>modes.push(v)};
     const pawn={...model(),pos:p,IsAlive:()=>true,SetEyeAngles(){},GetAbsOrigin(){return this.pos},
         GetEyePosition(){return {...this.pos,z:this.pos.z+64}},GetEyeAngles(){return {pitch:0,yaw:90,roll:0}},
@@ -19,8 +19,15 @@ function load(kind,initial=''){
     const api=new Proxy({GetMapName:()=>'de_mirage',TraceLine:({start,end})=>{const z=start.y>100?32:0;return {didHit:end.z<=z,normal:{z:1},end:{...end,z}}},TraceBox:()=>({didHit:false}),GetGameTime:()=>t,GetAllPlayerControllers:()=>[player],GetSaveData:()=>saved,
             SetSaveData:s=>{saved=s},SetThink:f=>{think=f},SetNextThink(){},IsDedicatedServer:()=>false},
         {get:(o,k)=>k in o?o[k]:fn=>{events[k]=fn}});
-    const sandbox={Instance:api,Console:{Log(){},ServerCommand(){},GetConvarString:()=>'0',SetConvar(){}},
+    const sandbox={Instance:api,Console:{Log(){},ServerCommand(q){commands.push(q)},GetConvarString:()=>'0',SetConvar(){}},
         Entities:{FindByName:n=>[n==='vsem_ui'?hud:(names[n]??=model())]}};
+    const bots=[];
+    const addBots=n=>{
+        for(let i=0;i<n;i++)bots.push({...pawn,pos:{...p}});
+        api.GetAllPlayerControllers=()=>[player,...bots.map((b,i)=>({...player,IsBot:()=>true,
+            GetPlayerPawn:()=>b,GetPlayerSlot:()=>i+1,GetTeamNumber:()=>3}))];
+        return bots;
+    };
     const path=new URL('../projects/vsem_'+kind+'/source/scripts/vsem_'+kind+'.js',import.meta.url);
     let js=readFileSync(path,'utf8').replace(/^import[^\n]+\n/,'');
     if(kind==='movement')js=js.replace(/const DATA=.+;/,'const DATA={kind:"movement",cfg:[],spots:{mirage:[[0,150,32,90]]}};');
@@ -30,7 +37,7 @@ function load(kind,initial=''){
     const chat=text=>events.OnPlayerChat({player,text});
     events.OnActivate();tick(.3);tick(1);
     assert(captured);
-    return {tick,click,chat,events,pawn,names,fields,changes,modes,setGround:g=>ground=g,menu:()=>captured,raw:()=>saved,read:()=>JSON.parse(saved)['vsem_'+kind]};
+    return {tick,click,chat,events,pawn,names,fields,changes,modes,commands,addBots,setGround:g=>ground=g,menu:()=>captured,raw:()=>saved,read:()=>JSON.parse(saved)['vsem_'+kind]};
 }
 {
     const g=load('aim');
@@ -51,5 +58,39 @@ function load(kind,initial=''){
     }
     g.tick(1);
     assert(g.menu());assert(g.names.shot29);
+    for(const id of [6,7,11,12,13]){
+        const sim=load('aim');
+        const {tick,click,events,pawn,names,fields,changes}=sim;
+        click(id);click(0);
+        assert.equal(fields['Menu/v19'],'P90');
+        click(19);assert.match(fields['Menu/v0'],/P90/);
+        click(1);click(1);assert.match(fields['Menu/v1'],/15/);
+        click(2);click(19);assert.match(fields['Menu/v2'],/20/);
+        click(7);assert(sim.commands.includes('bot_quota 20'));
+        const bots=sim.addBots(20);tick();tick(1.7);
+        const fire=(which,hitGroup)=>{
+            const weapon={GetOwner:()=>pawn};
+            events.OnGunFire({weapon});
+            events.OnModifyPlayerDamage({player:bots[which],attacker:pawn,weapon,hitGroup,damage:110});
+            tick();
+        };
+        for(const b of bots)for(const c of bots)if(b!==c)assert(Math.hypot(b.pos.x-c.pos.x,b.pos.y-c.pos.y)>40);
+        fire(0,2);
+        if(id===11||id===13)assert(!changes.includes('StartSound'));
+        else assert.equal(names.cue_kill.last.input,'StartSound');
+        pawn.GetAbsVelocity=()=>({x:0,y:0,z:0});
+        fire(1,1);assert.equal(names.cue_head.last.input,'StartSound');
+        if(id===12){for(let i=2;i<20;i++)fire(i,1);tick(1);assert.match(fields['Live/sub'],/Волна 2/)}
+        tick(16);assert(sim.menu());assert(bots.every(b=>b.pos.x>6000));
+        sim.click(10);sim.click(7);sim.tick();sim.tick(2);sim.tick(1);
+        assert.equal(bots.filter(b=>b.pos.x>6000).length,19);
+        assert.match(fields['Live/line'],/Полигон/);
+        assert(Object.keys(sim.read().records)[0].endsWith('t15'));
+    }
+    const timedRange=load('aim');
+    timedRange.click(10);timedRange.click(1);timedRange.click(5);timedRange.click(7);
+    timedRange.addBots(1);timedRange.tick();timedRange.tick(2);timedRange.tick(1);
+    assert.match(timedRange.fields['Live/line'],/ s/);
+    timedRange.tick(91);assert(timedRange.menu());
 }
 console.log('Local script simulations OK');

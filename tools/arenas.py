@@ -6,8 +6,16 @@ def aim():
     w=World('aim')
     B,S=w.box,w.sign
     w.hall(0,315,1400,1370,top=380)
-    w.start(0,-160,opponents=9)
+    w.start(0,-160,opponents=20)
+    for tag,event in [('kill','UI.KillCard.1'),('head','Player.DeathHeadShotArmor.AttackerFeedback')]:
+        w.ent('point_soundevent',(0,-160,80),targetname='cue_'+tag,soundName=event,
+              toLocalPlayer=1,stopOnNew=1,startOnSpawn=0)
     w.nav(0,550)
+    # Reserve bench away from all firing lanes. Reuse the same pawns between drills.
+    for x,y,z,a,b,h in [(0,0,-8,1120,320,16),(0,0,160,1120,320,16),
+                         (0,-160,76,1120,16,152),(0,160,76,1120,16,152),
+                         (-560,0,76,16,320,152),(560,0,76,16,320,152)]:
+        B(x+6800,y,z,a,b,h,'shadow')
     # Flat hit plane at y=900. Markers move in front without changing bullet physics.
     B(0,932,133,1060,64,266,'wall')
     B(0,919,302,1060,36,72,'ink')
