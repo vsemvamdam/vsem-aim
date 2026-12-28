@@ -1,0 +1,8 @@
+"vsem_aim"
+{
+ "material" "overviews/vsem_aim"
+ "pos_x" "-1001.0"
+ "pos_y" "4698.5"
+ "scale" "6.75"
+ "rotate" "0"
+}
