@@ -10,11 +10,13 @@ const mode=(()=>{
     const names=['Warm-up','Flicks','Tracking','Reaction','Micro','Recoil','Bot arena','Kill house','Traffic lights','Grid','Range','Headshots only','Waves','Counter-strafe'];
     const local=['Разминка','Флики','Сопровождение','Реакция','Микрофлики','Отдача','Арена ботов','Зачистка','Светофор','Сетка','Полигон','Только в голову','Волны','Контрстрейф'];
     const title=i=>(ru?local:names)[i],ranges=[400,600,800,1100],radii=[10,16,24];
-    const styles=()=>ru?['Стойка','Стрейф','Рывок','По кругу']:['Hold','Strafe','Rush','Orbit'];
+    // Keep the original four IDs stable because personal records use them.
+    const styles=()=>ru?['Стойка','Короткий стрейф','Рывок','По кругу','Длинный стрейф']:['Hold','Short strafe','Rush','Orbit','Long strafe'];
+    const styleNames=['hold','short','rush','orbit','long'];
     const colors=['255 107 56','143 255 222','255 232 96'];
     const tone=()=>ru?['Оранжевый','Мята','Жёлтый']:['Orange','Mint','Yellow'];
     const rooms=['Dock','Split','Stack'];
-    let id=0,gun=0,range=2,r=1,shape=0,style=1,color=0,pace=1,count=3,room=0,page='home';
+    let id=0,gun=0,range=2,r=1,shape=0,style=4,color=0,pace=1,count=3,room=0,page='home';
     let run=null,summary='',target,marks=[],rules={},last='';
     const durations=[0,15,30,45,60,90,120,180,300,600];
     let limit=0,audio=true,poolSize=0;
@@ -82,7 +84,7 @@ const mode=(()=>{
           case 'preview':cue(false);cue(true,.55);break;
           case 'room':room=(room+1)%3;break;
           case 'runs':runners=(runners+1)%3;break;
-          case 'style':style=(style+1)%4;break;
+          case 'style':style=(style+1)%styles().length;break;
           case 'shape':shape=1-shape;break;
           case 'range':range=(range+1)%4;break;
           case 'radius':r=(r+1)%3;break;
@@ -162,6 +164,24 @@ const mode=(()=>{
         const dots=id===5?marks:[];marks=[];
         stop();marks=dots;page='home';present(true);
     }
+    // Integrate a trapezoidal speed profile. Each lane reverses at its own
+    // cadence. Sharing the offset within a lane keeps neighbours separated.
+    function longStrafe(elapsed,lane){
+        const leg=2.8+.27*lane,turn=.18,top=210;
+        const time=elapsed+leg*(.5+.67*lane);
+        const u=time%leg,sign=Math.floor(time/leg)%2?-1:1;
+        const length=top*(leg-turn);
+        const travel=u<turn?top*u*u/(2*turn):
+            u>leg-turn?length-top*(leg-u)**2/(2*turn):top*(u-turn/2);
+        return {offset:sign*(travel-length/2),speed:sign*top*Math.min(1,u/turn,(leg-u)/turn)};
+    }
+    // Let CS2 integrate movement on the floor. Replacing the pawn's position
+    // on every frame can freeze the walking pose even at full strafe speed.
+    function runTo(b,x,y,velocity,angles){
+        const at=b.GetAbsOrigin(),correct=d=>clamp(d*12,-70,70);
+        b.Move({velocity:V(velocity.x+correct(x-at.x),velocity.y+correct(y-at.y),b.GetAbsVelocity().z)});
+        b.SetEyeAngles(angles);
+    }
     function layoutBot(b,i,g,t,initial){
         const slot=g.group[i];
         if(id===10){b.DestroyWeapons();b.GiveNamedItem('weapon_knife',true);cover(g,b,t);return}
@@ -178,15 +198,34 @@ const mode=(()=>{
             }
             return;
         }
-        const dt=Math.max(0,t-slot.start),sector=2*Math.PI/count;
-        const shift=style===1?Math.sin(dt*2.4+i)*Math.min(.17,sector*.21):0;
-        const a=slot.a+shift+(style===3?(t-g.begin)*.35:0);
-        const rad=style===2?590-((dt*103+40*(i%4))%380):468+48*(i%3);
-        const x=2250+Math.sin(a)*rad,y=420+Math.cos(a)*rad;
+        const dt=Math.max(0,t-slot.start),elapsed=Math.max(0,t-g.begin),lane=i%3;
+        let a=slot.a,rad=468+48*lane,tangent=0,inward=0,wrap=false;
+        if(style===4){
+            rad=444+100*lane;
+            const path=longStrafe(elapsed,lane);
+            a+=path.offset/rad;tangent=path.speed;
+        }else if(style===1){
+            const amplitude=Math.min(.17,2*Math.PI/count*.21),phase=dt*2.4+i;
+            a+=Math.sin(phase)*amplitude;
+            tangent=rad*2.4*Math.cos(phase)*amplitude;
+        }else if(style===2){
+            const travel=dt*155+40*(i%4),lap=Math.floor(travel/380);
+            rad=612-travel%380;inward=155;
+            wrap=slot.lap!==lap;slot.lap=lap;
+        }else if(style===3){
+            a+=elapsed*.35;tangent=rad*.35;
+        }
+        const s=Math.sin(a),c=Math.cos(a),x=2250+s*rad,y=420+c*rad;
         const angles=A(Math.atan2(420-y,2250-x)*180/Math.PI);
-        const config={position:V(x,y,1),velocity:V(),angles};
-        if(initial){b.DestroyWeapons();b.GiveNamedItem('weapon_knife',true);b.Teleport(config);b.SetEyeAngles(angles)}
-        else if(style)b.Move(config);
+        // Face the shooter while reporting the true world velocity for the
+        // locomotion animation. Never interpolate a Rush reset across the arena.
+        const velocity=t<g.begin?V():V(c*tangent-s*inward,-s*tangent-c*inward);
+        const config={position:V(x,y,2),velocity,angles};
+        if(initial&&!slot.equipped){
+            b.DestroyWeapons();b.GiveNamedItem('weapon_glock',true);slot.equipped=true;
+        }
+        if(initial||wrap){b.Teleport(config);b.SetEyeAngles(angles)}
+        else if(style)runTo(b,x,y,velocity,angles);
     }
     function prepare(t){
         const g=run,controllers=players().filter(c=>c.IsBot()&&c.GetTeamNumber()!==host.GetTeamNumber()&&c.GetTeamNumber()>=2);
@@ -321,7 +360,7 @@ const mode=(()=>{
                 const b=g.group[i];
                 if(!live(b.b)){finish(tr('Bot left. Restart.','Бот отключился. Повторите старт.'),false);return}
                 if(b.out){
-                    if(b.reset){reserve(b.b,i);b.reset=false}
+                    if(b.reset){reserve(b.b,i);b.equipped=false;b.reset=false}
                     continue;
                 }
                 if(b.reset){
@@ -345,11 +384,18 @@ const mode=(()=>{
             }
         }
         const detail=id===7?g.hits+' / '+count+'    ·    '+g.hp+' HP':(id===12?tr('Wave ','Волна ')+g.wave+'   ·   ':id===13?Math.round(speed(pawn.GetAbsVelocity()))+' u/s   ·   ':'')+g.score+'    /    '+g.hits+' '+tr('hits','поп.')+'    ·    '+Math.round(100*g.hits/Math.max(g.shots,1))+'%';
-        bar(title(id)+'     '+(id===5&&!timed()?g.shots+' / 30':left.toFixed(1)+' s'),detail,'E   /   '+tr('Menu','Меню')+'      '+guns[gun][0]);
+        const motion=arena()?styles()[style]+'    ·    ':'';
+        bar(title(id)+'     '+(id===5&&!timed()?g.shots+' / 30':left.toFixed(1)+' s'),detail,motion+'E   /   '+tr('Menu','Меню')+'      '+guns[gun][0]);
     }
     Instance.OnGunFire(({weapon})=>{if(weapon.GetOwner()===pawn)shot()});
     Instance.OnBulletImpact(({weapon,position})=>{if(weapon.GetOwner()===pawn)impact(position)});
     function chat(t){
+        const preset=/^!aim\s+(7|12|13|14)\s+(hold|short|rush|orbit|long)(?:\s+([1-9]|1[0-9]|20))?$/i.exec(t);
+        if(preset){
+            stop();id=Number(preset[1])-1;style=styleNames.indexOf(preset[2].toLowerCase());
+            if(preset[3])count=Number(preset[3]);
+            start();return;
+        }
         const drill=/^!aim\s+(1[0-4]|[1-9])$/i.exec(t);
         if(drill){stop();id=Number(drill[1])-1;start()}
     }

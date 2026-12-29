@@ -32,7 +32,7 @@
             const q=g.origin,dx=g.dir*g.velocity*(t-g.appeared);
             const x=q.x+dx;
             const dir=A(Math.atan2(-252-q.y,4700-x)*180/Math.PI);
-            b.Move({position:V(x,q.y,1),angles:dir,velocity:V(g.dir*g.velocity,0,0)});
+            runTo(b,x,q.y,V(g.dir*g.velocity,0,0),dir);
         }
         const head=tr('Range   ','Полигон   ')+(timed()?(g.duration-t+g.begin).toFixed(1)+' s':g.n+' / 30');
         const stats=g.hits+tr(' hits',' попаданий')+'  ·  '+g.hs+' HS  ·  '+(g.times?Math.round(g.rx*1000/g.times)+' ms':'—');

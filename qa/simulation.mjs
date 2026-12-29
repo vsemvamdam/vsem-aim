@@ -6,13 +6,15 @@ function load(kind,initial=''){
     let t=0,think,pressed=0,captured=false,saved=initial,ground=true;
     const events={},fields={},names={},modes=[],commands=[];
     const p={x:0,y:0,z:2},changes=[];
-    const model=()=>({IsValid:()=>true,Teleport(q){this.pos=q.position},Move(q){this.pos=q.position},
+    const model=()=>({IsValid:()=>true,
+        Teleport(q){this.pos=q.position;this.velocity=q.velocity;this.warps=(this.warps||0)+1},
+        Move(q){if(q.position)this.pos=q.position;this.velocity=q.velocity},
         SetModelScale(n){this.scale=n},FireInput(e){this.last=e;changes.push(e.input)}});
     const camera={...model(),SetMode:v=>modes.push(v)};
     const pawn={...model(),pos:p,IsAlive:()=>true,SetEyeAngles(){},GetAbsOrigin(){return this.pos},
         GetEyePosition(){return {...this.pos,z:this.pos.z+64}},GetEyeAngles(){return {pitch:0,yaw:90,roll:0}},
         GetAbsVelocity:()=>({x:0,y:210,z:0}),GetGroundEntity:()=>ground?{}:undefined,GetCustomCamera:()=>camera,
-        IsInputPressed:b=>!!(b&pressed),IsDucked:()=>false,GiveNamedItem(){},DestroyWeapons(){},SetHealth(){},SetArmor(){},SetHasHelmet(){}};
+        IsInputPressed:b=>!!(b&pressed),IsDucked:()=>false,GiveNamedItem(name){this.gun=name},DestroyWeapons(){this.gun=null},SetHealth(){},SetArmor(){},SetHasHelmet(){}};
     const player={IsValid:()=>true,IsConnected:()=>true,IsBot:()=>false,GetPlayerSlot:()=>0,GetPlayerPawn:()=>pawn,GetTeamNumber:()=>2};
     const hud={...model(),SetHasClassForPlayer(){},SetInputCaptureEnabled(i,v){captured=v},IsInputCaptureEnabled(){return captured},
         SetDialogVariableStringForPlayer(i,key,name,v){fields[key+'/'+name]=v}};
@@ -23,7 +25,13 @@ function load(kind,initial=''){
         Entities:{FindByName:n=>[n==='vsem_ui'?hud:(names[n]??=model())]}};
     const bots=[];
     const addBots=n=>{
-        for(let i=0;i<n;i++)bots.push({...pawn,pos:{...p}});
+        for(let i=0;i<n;i++)bots.push({...pawn,pos:{...p},warps:0,
+            GetAbsVelocity(){return this.velocity??{x:0,y:0,z:0}},
+            Move(q){
+                // CS2 must advance the feet. A continuous run never writes a position.
+                assert.deepEqual(Object.keys(q),['velocity']);
+                this.velocity=q.velocity;
+            }});
         api.GetAllPlayerControllers=()=>[player,...bots.map((b,i)=>({...player,IsBot:()=>true,
             GetPlayerPawn:()=>b,GetPlayerSlot:()=>i+1,GetTeamNumber:()=>3}))];
         return bots;
@@ -32,7 +40,14 @@ function load(kind,initial=''){
     let js=readFileSync(path,'utf8').replace(/^import[^\n]+\n/,'');
     if(kind==='movement')js=js.replace(/const DATA=.+;/,'const DATA={kind:"movement",cfg:[],spots:{mirage:[[0,150,32,90]]}};');
     vm.runInNewContext(js,sandbox,{filename:kind+'.js'});
-    const tick=(delta=.13,key=0)=>{t+=delta;pressed=key;think()};
+    const tick=(delta=.13,key=0)=>{
+        // Approximate one grounded physics step for the high-frequency arena test.
+        if(delta===1/64)for(const b of bots){
+            const v=b.GetAbsVelocity();
+            b.pos={x:b.pos.x+v.x*delta*.96,y:b.pos.y+v.y*delta*.96,z:0};
+        }
+        t+=delta;pressed=key;think();
+    };
     const click=i=>events.OnCustomHudClicked({player,layout:hud,buttonId:'Key'+i});
     const chat=text=>events.OnPlayerChat({player,text});
     events.OnActivate();tick(.3);tick(1);
@@ -92,5 +107,47 @@ function load(kind,initial=''){
     timedRange.addBots(1);timedRange.tick();timedRange.tick(2);timedRange.tick(1);
     assert.match(timedRange.fields['Live/line'],/ s/);
     timedRange.tick(91);assert(timedRange.menu());
+}
+// Exercise actual menu commands, pawn velocities, lane spacing and turnarounds.
+{
+    const menu=load('aim');
+    menu.click(6);
+    assert.equal(menu.fields['Menu/v3'],'Длинный стрейф');
+    for(const style of ['Стойка','Короткий стрейф','Рывок','По кругу','Длинный стрейф']){
+        menu.click(3);assert.equal(menu.fields['Menu/v3'],style);
+    }
+    const sim=load('aim');
+    sim.chat('!aim 7 long 20');
+    const bots=sim.addBots(20);sim.tick();sim.tick(1.6);
+    const first=bots[0], angles=[];
+    for(let step=0;step<640;step++){
+        const before=bots.map(b=>b.pos);
+        sim.tick(1/64);
+        for(const [i,b] of bots.entries()){
+            const {x,y,z}=b.pos,v=b.velocity;
+            assert.equal(z,0);assert.equal(b.warps,1);
+            assert.equal(b.gun,'weapon_glock');
+            assert(Math.abs(Math.hypot(x-2250,y-420)-(444+100*(i%3)))<1.5);
+            assert(Math.hypot(v.x,v.y)<=228);
+            assert(Math.hypot((x-before[i].x)*64-v.x,(y-before[i].y)*64-v.y)<32);
+            for(const c of bots.slice(i+1))assert(Math.hypot(x-c.pos.x,y-c.pos.y)>70);
+        }
+        angles.push(Math.atan2(first.pos.x-2250,first.pos.y-420));
+    }
+    const span=(Math.max(...angles)-Math.min(...angles))*444;
+    assert(span>546&&span<554);
+    for(const style of ['short','hold','rush','orbit']){
+        sim.chat('!aim 7 '+style+' 1');sim.tick();sim.tick(1.6);
+        const n=first.warps;let max=0;
+        for(let i=0;i<256;i++){
+            const p=first.pos,warps=first.warps;
+            sim.tick(1/64);
+            max=Math.max(max,Math.hypot(first.velocity.x,first.velocity.y));
+            if(first.warps===warps)assert(Math.hypot(first.pos.x-p.x,first.pos.y-p.y)<4);
+        }
+        if(style==='hold')assert.equal(max,0);
+        else assert(max>140&&max<240);
+        assert.equal(first.warps-n,style==='rush'?1:0);
+    }
 }
 console.log('Local script simulations OK');

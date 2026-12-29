@@ -12,12 +12,15 @@ Choose a drill, then click Weapon to see all 20 guns. Time offers 15, 30, 45, 60
 ### Train with bots
 Choose 1–20 bots in drills 07, 08 and 12–14. Use the sound test to hear a regular kill followed by a headshot. Kill feedback has its own on/off switch.
 
-[*]07 • Bot arena. Each hit moves a bot to a new position. Headshots score double. Choose Hold, Strafe, Rush or Orbit.
-[*]08 • Kill house. Clear Dock, Split or Stack. You start with 100 HP and 45 seconds by default.
-[*]11 • Range. One bot appears at a time across 21 positions in three rows. Choose one of three speeds and Mixed, Hold or Run only. The default series has 30 appearances. A timed series runs until the clock expires. The HUD shows hits, headshots and average response time on hits.
-[*]12 • Headshots only. Body hits leave the target in play.
-[*]13 • Waves. Clear all targets to bring in the next wave.
-[*]14 • Counter-strafe. Only shots fired below 35 units per second count. Watch your speed on the HUD.
+Long strafe is the default in 07 and 12–14. Click the movement style to cycle through Hold, Short strafe, Rush, Orbit and Long strafe. Try `!aim 7 long 8` for eight bots. Replace long with short, rush, orbit or hold. The bot count is optional.
+
+- 07 • Bot arena. Each hit moves a bot to a new position. Headshots score double. Bots run longer stretches and slow down before turning.
+- 08 • Kill house. Clear Dock, Split or Stack. You start with 100 HP and 45 seconds by default.
+- 11 • Range. One bot appears at a time across 21 positions in three rows. Choose one of three speeds and Mixed, Hold or Run only. The default series has 30 appearances. A timed series runs until the clock expires. The HUD shows hits, headshots and average response time on hits.
+- 12 • Headshots only. Body hits leave the target in play.
+- 13 • Waves. Clear all targets to bring in the next wave.
+- 14 • Counter-strafe. Only shots fired below 35 units per second count. Watch your speed on the HUD.
+
 ### Wall drills
 01–05 cover warm-up, flicks, tracking, reactions and small corrections. In 06, check the recoil pattern of 30 shots. Timed runs refresh the pattern every 30 shots. In 09, shoot mint targets and ignore red ones. In 10, practise transfers on a 5 × 3 grid.
 
@@ -69,12 +72,12 @@ Exit codes are 0 for success, 2 for incorrect arguments, 3 for a conflict, 4 for
 
 ### Source and tests
 
-The editable map, materials and scripts are in `projects/vsem_aim/source`. Regenerate with `python prepare.py` using Pillow. Run `python qa/source.py` with Node.js available. For compilation, install CS2 Workshop Tools, close CS2 and run `python build.py`. The default build is for Workshop. For a local build, choose an explicit version (1.1.1 is an example), then substitute the generated directory for `build/TIMESTAMP`.
+The editable map, materials and scripts are in `projects/vsem_aim/source`. Regenerate with `python prepare.py` using Pillow. Run `python qa/source.py` with Node.js available. For compilation, install CS2 Workshop Tools, close CS2 and run `python build.py`. The default build is for Workshop. For a local build, choose an explicit version (1.2.0 is an example), then substitute the generated directory for `build/TIMESTAMP`.
 
 ```powershell
 python prepare.py
 python qa/source.py
-python build.py --local --version 1.1.1
+python build.py --local --version 1.2.0
 python package.py --source build/TIMESTAMP --out map.zip
 python package.py --check map.zip
 python install.py --source build/TIMESTAMP --dry-run
@@ -95,12 +98,15 @@ Run offline installer tests from the checkout with `python -IB -m unittest disco
 ### Тренировки с ботами
 В упражнениях 07, 08 и 12–14 можно выбрать от 1 до 20 ботов. Кнопка проверки звука проигрывает сначала обычное убийство, затем хедшот. Звуки убийств можно отключить.
 
-[*]07 • Арена ботов. После попадания бот меняет позицию. За попадание в голову дают два очка. Боты могут стоять, стрейфить, делать рывки или бежать по кругу.
-[*]08 • Зачистка. Пройдите Dock, Split или Stack. В начале у вас 100 HP, по умолчанию на зачистку даётся 45 секунд.
-[*]11 • Полигон. Боты появляются по одному на 21 позиции в трёх рядах. Выберите один из трёх темпов и поведение ботов — смешанное, на месте или только бег. По умолчанию в серии 30 появлений. С таймером серия длится до конца отсчёта. На экране видны попадания, хедшоты и среднее время реакции при попадании.
-[*]12 • Только в голову. После попадания в корпус бот остаётся в игре.
-[*]13 • Волны. Уберите все цели, чтобы появилась следующая волна.
-[*]14 • Контрстрейф. Засчитываются выстрелы при скорости ниже 35 ед/с. Текущая скорость видна на экране.
+В упражнениях 07 и 12–14 по умолчанию включён длинный стрейф. Нажимайте на стиль движения, чтобы выбрать стойку, короткий стрейф, рывок, бег по кругу или длинный стрейф. Для восьми ботов введите `!aim 7 long 8`. Вместо long можно указать short, rush, orbit или hold. Число ботов можно опустить.
+
+- 07 • Арена ботов. После попадания бот меняет позицию. За попадание в голову дают два очка. Боты пробегают длинные отрезки и замедляются перед сменой направления.
+- 08 • Зачистка. Пройдите Dock, Split или Stack. В начале у вас 100 HP, по умолчанию на зачистку даётся 45 секунд.
+- 11 • Полигон. Боты появляются по одному на 21 позиции в трёх рядах. Выберите один из трёх темпов и поведение ботов — смешанное, на месте или только бег. По умолчанию в серии 30 появлений. С таймером серия длится до конца отсчёта. На экране видны попадания, хедшоты и среднее время реакции при попадании.
+- 12 • Только в голову. После попадания в корпус бот остаётся в игре.
+- 13 • Волны. Уберите все цели, чтобы появилась следующая волна.
+- 14 • Контрстрейф. Засчитываются выстрелы при скорости ниже 35 ед/с. Текущая скорость видна на экране.
+
 ### Тренировки в тире
 01–05 — разминка, флики, сопровождение, реакция и короткие доводки. В упражнении 06 оцените разброс 30 пуль. С таймером рисунок отдачи обновляется каждые 30 выстрелов. В 09 стреляйте по мятным целям и пропускайте красные. В 10 тренируйте переводы на сетке 5 × 3.
 
@@ -152,12 +158,12 @@ python install.py --remove
 
 ### Исходники и проверка
 
-Карта, материалы и скрипты находятся в `projects/vsem_aim/source`. Для обновления исходников установите Pillow и выполните `python prepare.py`. Для проверки выполните `python qa/source.py` с установленным Node.js. Для компиляции установите CS2 Workshop Tools, закройте CS2 и запустите `python build.py`. Обычная сборка предназначена для Мастерской. Для локальной сборки укажите версию явно (1.1.1 приведена для примера), затем замените `build/TIMESTAMP` именем созданного каталога.
+Карта, материалы и скрипты находятся в `projects/vsem_aim/source`. Для обновления исходников установите Pillow и выполните `python prepare.py`. Для проверки выполните `python qa/source.py` с установленным Node.js. Для компиляции установите CS2 Workshop Tools, закройте CS2 и запустите `python build.py`. Обычная сборка предназначена для Мастерской. Для локальной сборки укажите версию явно (1.2.0 приведена для примера), затем замените `build/TIMESTAMP` именем созданного каталога.
 
 ```powershell
 python prepare.py
 python qa/source.py
-python build.py --local --version 1.1.1
+python build.py --local --version 1.2.0
 python package.py --source build/TIMESTAMP --out map.zip
 python package.py --check map.zip
 python install.py --source build/TIMESTAMP --dry-run
