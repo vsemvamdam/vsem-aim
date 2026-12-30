@@ -25,15 +25,19 @@ function warp(pos,angles=A()){
     pawn.SetEyeAngles(angles);
 }
 function load(){
-    envelope={};canSave=false;save={schema:'vsem1/'+DATA.kind,records:{}};
+    ru=true;envelope={};canSave=false;save={schema:'vsem1/'+DATA.kind,records:{}};
     try{
         raw=Instance.GetSaveData()||'';
         if(raw&&raw!=='{}'){
             const obj=JSON.parse(raw);
             if(!obj||typeof obj!=='object'||Array.isArray(obj))return;
             envelope=obj;
-            const data=obj['vsem_'+DATA.kind]??(obj.schema===save.schema?obj:null);
-            if(data&&data.schema===save.schema&&data.records&&typeof data.records==='object')save=data;
+            const ns='vsem_'+DATA.kind;
+            const data=ns in obj?obj[ns]:obj.schema===save.schema?obj:undefined;
+            if(data!==undefined){
+                if(data?.schema!==save.schema||!data.records||typeof data.records!=='object'||Array.isArray(data.records))return;
+                save=data;
+            }
         }
         ru=save.ru!==false;
         canSave=!Instance.IsDedicatedServer();
@@ -43,14 +47,19 @@ function store(){
     if(!canSave)return;
     try{
         if((Instance.GetSaveData()||'')!==raw){canSave=false;return}
-        envelope['vsem_'+DATA.kind]=save;
+        // Old flat saves already are the envelope. Never insert a self-reference.
+        if(envelope!==save)envelope['vsem_'+DATA.kind]=save;
         const s=JSON.stringify(envelope);
-        if(s!==raw&&s.length<=14000){Instance.SetSaveData(s);raw=s}
+        if(s.length>14000){canSave=false;return}
+        if(s!==raw){
+            if(Instance.SetSaveData(s)===false){canSave=false;return}
+            raw=s;
+        }
     }catch(e){canSave=false}
 }
-function best(key,value,lower=false){
-    let old=save.records[key];
-    if(!Number.isFinite(value)||value<=0||(Number.isFinite(old)&&(lower?old<=value:old>=value)))return false;
+function best(key,value,lower=false,old=save.records[key],allowZero=false){
+    if(!Number.isFinite(value)||value<0||(!allowZero&&value===0))return false;
+    if(Number.isFinite(old)&&(lower?old<=value:old>=value))return false;
     save.records[key]=value;store();return true;
 }
 function show(id,on){hud.SetHasClassForPlayer(slot,id,'Hidden',!on)}

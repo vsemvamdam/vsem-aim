@@ -24,6 +24,13 @@ Long strafe is the default in 07 and 12–14. Click the movement style to cycle 
 ### Wall drills
 01–05 cover warm-up, flicks, tracking, reactions and small corrections. In 06, check the recoil pattern of 30 shots. Timed runs refresh the pattern every 30 shots. In 09, shoot mint targets and ignore red ones. In 10, practise transfers on a 5 × 3 grid.
 
+### Scores and personal bests
+Accuracy is the share of shots that hit a valid target or damage an active bot. A shot counts once. Drills 12 and 14 show how many shots also met the rule. Range tracks targets separately.
+
+In 04 each early shot costs one point. In 09 each red hit costs two. In 06 a smaller RMS radius wins. Keep the group centre on target and land all 30 shots on the wall. With a timer, fire at least 30 and land every shot. In 08 the fastest full clear with HP left wins. In 12 count headshots, in 13 eliminations.
+
+Bests are separate for each weapon, drill setup, wall shape and timer. Old records stay in storage. Compatible scores carry over in 07, 12 and 14.
+
 ### How to play
 Subscribe, open CS2 under Play → Workshop Maps and start VSEM AIM in a local Custom session alone. All drills are available from the menu. Optional chat shortcuts include `!aim 11` for Range, `!aim 12` for Headshots only and `!menu` to go back. Switch languages with the top button or `!en` and `!ru`. Personal bests persist when CS2 provides local Workshop storage.
 
@@ -109,6 +116,13 @@ Run offline installer tests from the checkout with `python -IB -m unittest disco
 
 ### Тренировки в тире
 01–05 — разминка, флики, сопровождение, реакция и короткие доводки. В упражнении 06 оцените разброс 30 пуль. С таймером рисунок отдачи обновляется каждые 30 выстрелов. В 09 стреляйте по мятным целям и пропускайте красные. В 10 тренируйте переводы на сетке 5 × 3.
+
+### Счёт и рекорды
+Точность — доля выстрелов, попавших в разрешённую мишень или нанёсших урон активному боту. Один выстрел учитывается один раз. В 12 и 14 отдельно видна доля зачётных выстрелов. На полигоне есть отдельный счётчик целей.
+
+В 04 ранний выстрел стоит одного очка, в 09 попадание в красную цель — двух. В 06 побеждает меньший радиус RMS. Центр группы должен быть в мишени, все 30 пуль — в стенде. С таймером нужно от 30 выстрелов, все в стенд. В 08 важна скорость полной зачистки с остатком HP. В 12 считаются хедшоты, в 13 — устранения.
+
+У каждого оружия, набора настроек, формы мишени и таймера свои рекорды. Старые записи сохраняются. В 07, 12 и 14 учитываются совместимые результаты.
 
 ### Как играть
 Подпишитесь и откройте VSEM AIM через «Играть» → «Карты из Мастерской» в CS2. Запустите локальный режим Custom в одиночку. Все упражнения доступны из меню. По желанию используйте чат. Команда `!aim 11` откроет полигон, `!aim 12` запустит «Только в голову», а `!menu` вернёт в меню. Язык меняется верхней кнопкой или командами `!ru` и `!en`. Рекорды сохраняются, если CS2 предоставляет локальное хранилище Мастерской.

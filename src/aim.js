@@ -27,23 +27,72 @@ const mode=(()=>{
     const clockLabel=()=>!limit&&id===10?tr('30 bots','30 ботов'):!limit&&id===5?tr('30 shots','30 пуль'):timeName(seconds());
     const timeName=v=>v%60===0?((v/60)+tr(' min',' мин')):v+tr(' s',' с');
     const quota=()=>id===10?1:count;
-    const key=()=>[id,gun,...(id===10?[runners,pace]:bots()?[count,arena()?style:room]:[range,r,id===5?0:pace]),...(limit?['t'+limit]:[])].join('.');
-    const record=()=>save.records[key()]??'—';
+    // Keep the original positional IDs, including the explicit timer suffix.
+    const key=(legacy=false)=>[...(legacy?[]:['v2']),id,gun,
+        ...(id===10?[runners,pace]:bots()?[count,arena()?style:room]:
+            [range,r,id===5?0:pace,...(legacy?[]:[shape])]),
+        ...(limit?['t'+limit]:[])].join('.');
+    function previous(){
+        const value=save.records[key()];
+        if(Number.isSafeInteger(value)&&(value>0||value===0&&id===5))return value;
+        // Lazy migration. Only these bot totals are recoverable from v1.
+        const old=save.records[key(true)];
+        if(!Number.isSafeInteger(old)||old<=0)return;
+        if(id===6||id===13)return old;
+        if(id===11&&old%2===0)return old/2;
+    }
+    const units=v=>id===5?(v/100).toFixed(2)+' u':id===7?(v/1000).toFixed(3)+' s':
+        v+(id===11?' HS':id===6||id===13||id===3||id===8?tr(' pts',' очк.'):tr(' hits',' поп.'));
+    const record=()=>{const v=previous();return v===undefined?'—':units(v)};
+    const percent=(n,d)=>d?Math.round(100*n/d)+'%':'—';
+    const accuracy=g=>percent(g.bots?g.contacts:g.hits,g.shots);
+    const meanTime=g=>g.times?Math.round(g.rx*1000/g.times)+' ms':'—';
+    const inside=(x,z)=> (shape?Math.max(Math.abs(x),Math.abs(z)):Math.hypot(x,z))<=radii[r];
+    // Online 2-D variance around the group's own centroid, in map units.
+    function sample(g,x,z){
+        const n=++g.samples,dx=x-g.cx,dz=z-g.cz;
+        g.cx+=dx/n;g.cz+=dz/n;
+        g.m2+=dx*(x-g.cx)+dz*(z-g.cz);
+    }
+    const spread=g=>Math.round(100*Math.sqrt(Math.max(0,g.m2)/g.samples));
+    const measurable=g=>g.samples===g.shots&&g.samples>=30&&(timed()||g.shots===30)&&inside(g.cx,g.cz);
+    function result(g){
+        if(id===5)return measurable(g)?spread(g):undefined;
+        if(id===7){
+            const ms=Math.round((g.stop-g.begin)*1000);
+            return g.hits===count&&g.hp>0&&ms>0?ms:undefined;
+        }
+        if(id===10&&!timed()&&!(g.n===30&&(!g.exposed||g.retire||now()>=g.expires)))return;
+        return Math.max(0,g.score);
+    }
+    function detail(g){
+        if(id===5)return g.samples+'/'+g.shots+' · '+tr('offset ','сдвиг ')+
+            (g.samples?Math.hypot(g.cx,g.cz).toFixed(2)+' u':'—');
+        if(id===7)return g.hits+'/'+count+' · '+g.hp+' HP · '+g.contacts+'/'+g.shots;
+        if(id===10)return tr('targets ','цели ')+g.hits+'/'+g.n+' · '+g.hs+' HS · '+meanTime(g);
+        if(id===3)return meanTime(g)+' · '+tr('early ','рано ')+g.early;
+        if(id===8)return tr('red ','красн. ')+g.errors+' · '+tr('expired ','упущ. ')+g.miss;
+        if(id===12)return tr('cleared ','волн ')+Math.floor(g.hits/count)+' · '+g.hits%count+'/'+count;
+        if(id===11)return tr('valid ','зачёт ')+percent(g.hits,g.shots);
+        if(id===13)return g.hs+' HS · '+tr('valid ','зачёт ')+percent(g.hits,g.shots);
+        if(id===6)return g.hs+' HS · '+g.hits+'/'+g.shots;
+        return tr('streak ','серия ')+g.chain+(id===2?'':' · '+tr('expired ','упущ. ')+g.miss);
+    }
     const hint=()=>[
         tr('Clear the dots at a comfortable pace.','Попадайте в мишени в удобном темпе.'),
         tr('Shoot before each dot fades. Misses break the streak.','Стреляйте до исчезновения цели. Промах сбивает серию.'),
         tr('Keep your crosshair on the moving target.','Ведите движущуюся цель и стреляйте.'),
         tr('Wait for the dot. Early shots cost a point.','Ждите мишень. Ранний выстрел отнимает очко.'),
         tr('Small changes near head height.','Короткие переводы на уровне головы.'),
-        tr('30 shots. Keep the group on the centre mark.','30 пуль. Удерживайте группу в центре.'),
+        tr('30+ shots. Minimise RMS radius. Keep the group centred.','От 30 пуль. Меньше радиус RMS — лучше. Центр группы внутри цели.'),
         tr('One hit resets a bot. Headshots count double.','Попадание меняет позицию бота. Голова даёт два очка.'),
-        tr('Clear the room before your armour runs out.','Зачистите комнату до потери всей брони.'),
-        tr('Shoot mint. Let red pass.','Стреляйте по мятным целям, пропускайте красные.'),
+        tr('Clear the room as fast as possible. Stay alive.','Зачистите комнату как можно быстрее. Сохраните хотя бы 1 HP.'),
+        tr('Mint +1. Red −2. Let red pass.','Мята +1. Красный −2. Пропускайте красные цели.'),
         tr('Clear targets on a 5 × 3 grid.','Бейте по подсвеченным ячейкам сетки 5 × 3.'),
-        tr('Hit 30 bots. Watch for runners.','Поражайте цели в разных точках. Некоторые бегут.'),
+        tr('Hit as many targets as possible. Watch for runners.','Поразите больше целей. Некоторые бегут.'),
         tr('Only headshots remove a bot.','Бот исчезает только после попадания в голову.'),
         tr('Clear each wave to bring in the next.','Снимите всех ботов, чтобы появилась новая волна.'),
-        tr('Stop before firing. Score below 35 u/s.','Остановитесь перед выстрелом. Порог — 35 ед/с.')
+        tr('Below 35 u/s at fire. Headshots count double.','Скорость при выстреле < 35 ед/с. В голову — два очка.')
     ][id];
     function paint(){
         const back=['options',tr('‹ Back','‹ Назад')];
@@ -138,7 +187,7 @@ const mode=(()=>{
         const pos=id===10?V(4700,-252,3):arena()?V(2250,420,3):id===7?V(room*1470,1690,3):V(0,900-ranges[range],3);
         warp(pos);equip();
         run={pos,bots:bots(),score:0,shots:0,hits:0,hs:0,streak:0,chain:0,miss:0,red:false,visible:false,
-             n:0,exposed:false,showAt:0,begin:now()+1.5,duration:seconds(),wave:1,tempo:[.75,1,1.4][pace],dots:[],hp:100,
+             n:0,exposed:false,showAt:0,begin:now()+1.5,duration:seconds(),wave:1,tempo:[.75,1,1.4][pace],contacts:0,early:0,errors:0,samples:0,cx:0,cz:0,m2:0,hp:100,
              wait:now()+22,request:0,group:[],stage:'loading',rx:0,times:0,credited:-1,impacted:-1};
         if(bots()){
             const team=host.GetTeamNumber()===2?'CT':'T';
@@ -153,13 +202,15 @@ const mode=(()=>{
     }
     function finish(why='',valid=true){
         const g=run;
-        const acc=Math.round(100*g.hits/Math.max(1,id===10?g.n:g.shots));
-        const score=id===7?(g.hits===count?1000+Math.ceil(g.begin+g.duration-now())*10+g.hp:g.hits*100):Math.max(0,g.score);
-        const pb=valid&&best(key(),score);
-        let detail=id===10?g.hits+'/'+g.n+' · '+g.hs+' HS':id===7?g.hits+'/'+count:id===5?tr('Group','Группа')+' '+(g.dots.length?Math.round(Math.sqrt(g.dots.reduce((s,n)=>s+n*n,0)/g.dots.length))+' u':'—'):
-            id===3&&g.times?Math.round(g.rx*1000/g.times)+' ms':arena()?g.hs+' HS':tr('Streak ','Серия ')+g.chain;
-        summary=valid?title(id)+'    '+score+'    /    '+acc+'%    /    '+detail+(pb?tr('    NEW BEST','    РЕКОРД'):''):why;
-        log('end '+id+' '+score+' '+g.shots);
+        const value=valid?result(g):undefined;
+        const pb=valid&&best(key(),value,id===5||id===7,previous()??null,id===5);
+        const mark=pb?(canSave?tr(' · NEW BEST',' · РЕКОРД'):tr(' · SESSION BEST',' · РЕКОРД СЕССИИ')):'';
+        const main=value!==undefined?units(value):
+            id===5&&g.samples!==g.shots?tr('missing impacts','не все пули учтены'):
+            id===5&&g.shots<30?tr('need 30 shots','нужно 30 пуль'):
+            id===5?tr('off target','центр вне цели'):tr('unranked','вне зачёта');
+        summary=valid?title(id)+' · '+main+' · '+tr('acc ','точн. ')+accuracy(g)+' · '+detail(g)+mark:why;
+        log('end '+id+' '+value+' '+g.shots);
         // Keep the recoil pattern up until another exercise is selected.
         const dots=id===5?marks:[];marks=[];
         stop();marks=dots;page='home';present(true);
@@ -257,7 +308,8 @@ const mode=(()=>{
         }
         g.x=x;g.z=z;g.red=id===8&&Math.random()<.33;
         g.appeared=t;g.visible=true;
-        g.expires=t+[5,1.1,35,1.25,1.5,100,0,0,.9,1.7][id]/g.tempo;
+        g.seen=false;
+        g.expires=id===5?g.begin+g.duration:t+[5,1.1,35,1.25,1.5,0,0,0,.9,1.7][id]/g.tempo;
         target?.Teleport({position:V(x,896,z)});
         input(target,'SetTextColor',g.red?'255 65 82':colors[id===8?1:color]);input(target,'Enable');
     }
@@ -271,51 +323,81 @@ const mode=(()=>{
             if(audio)cue(head);
             log('kill '+(head?'head':'body')+' drill '+(id+1));
         }
-        g.hits++;log('hit '+g.hits);g.hs+=Number(head);g.streak++;g.chain=Math.max(g.chain,g.streak);g.score+=head?2:1;
+        g.hits++;log('hit '+g.hits);g.hs+=Number(head);g.streak++;g.chain=Math.max(g.chain,g.streak);
+        g.score+=((id===6||id===13)&&head?2:1);
         if(id===3){g.rx+=now()-g.appeared;g.times++}
     }
-    function shot(){
+    // CS2 can deliver hitscan impacts and damage before OnGunFire. Match
+    // both callback orders by game tick and weapon, never by last gun alone.
+    function ballistic(weapon,apply){
+        const g=run,t=now();
+        if(!g||g.stage!=='go'||t>=g.begin+g.duration||!weapon)return;
+        if(g.firedAt===t||(id===5&&g.stop)){
+            if(weapon===g.weapon)apply();
+            return;
+        }
+        if(g.pendingAt!==t){g.pendingAt=t;g.pending=[]}
+        g.pending.push({weapon,apply});
+    }
+    function playerDamage(e){
+        if(e.attacker!==pawn)return damage(e);
+        const {player,attacker,weapon,hitGroup,damage:amount}=e;
+        ballistic(weapon,()=>damage({player,attacker,weapon,hitGroup,damage:amount}));
+        return {abort:true};
+    }
+    function shot(weapon){
         const g=run;
-        if(!g||g.stage!=='go'||g.stop)return;
+        if(!g||g.stage!=='go'||g.stop||now()>=g.begin+g.duration)return;
         if(g.shots>0&&g.credited!==g.shots)g.streak=0;
         g.stopped=speed(pawn.GetAbsVelocity())<35;
         if(id===5&&timed()&&g.shots&&g.shots%30===0){
             marks.forEach(m=>input(m,'Disable'));marks=[];
         }
-        g.shots++;
-        if(id===3&&!g.visible)g.score--;
+        g.shots++;g.weapon=weapon;
+        // A shot from a hidden interval cannot hit the next presentation.
+        g.seen=id===10?g.exposed&&!g.retire&&now()<g.expires:
+            g.bots?g.group.some(b=>!b.out&&!b.reset):g.visible&&now()<g.expires;
+        if(id===3&&!g.seen){g.score--;g.early++}
         if(id===5&&!timed()&&g.shots>=30)g.stop=now()+.15;
+        g.firedAt=now();
+        if(g.pendingAt===g.firedAt){
+            for(const event of g.pending)if(event.weapon===weapon)event.apply();
+        }
+        g.pendingAt=g.pending=undefined;
     }
-    function impact(q){
+    function impact(q,weapon){
         const g=run;
-        if(!g||g.bots||g.stage!=='go'||!g.shots||g.impacted===g.shots||!g.visible||Math.abs(q.y-900)>3)return;
+        if(!g||g.bots||g.stage!=='go'||!g.seen||g.weapon!==weapon||g.impacted===g.shots||
+           !g.visible||now()>=g.expires||now()>=g.begin+g.duration||g.stop&&now()>=g.stop||
+           ![q.x,q.y,q.z].every(Number.isFinite)||Math.abs(q.y-900)>3)return;
         g.impacted=g.shots;
-        const d=Math.hypot(q.x-g.x,q.z-g.z);
+        const x=q.x-g.x,z=q.z-g.z;
         if(id===5){
-            g.dots.push(d);
+            sample(g,x,z);
             const m=find('shot'+((g.shots-1)%30));marks.push(m);
             m?.Teleport({position:V(q.x,893,q.z)});input(m,'Enable');
         }
-        if((shape?Math.max(Math.abs(q.x-g.x),Math.abs(q.z-g.z)):d)>radii[r])return;
-        if(g.red){g.score-=2;g.streak=0}
+        if(!inside(x,z))return;
+        if(g.red){g.score-=2;g.errors++;g.streak=0}
         else{hit();g.credited=g.shots}
         if(id!==2&&id!==5)vanish(now());
     }
     function damage(e){
         const g=run;
-        if(g?.bots&&g.stage==='go'&&!g.stop){
+        if(g?.bots&&g.stage==='go'&&!g.stop&&now()<g.begin+g.duration&&Number.isFinite(e.damage)&&e.damage>0){
             const side=g.group.find(b=>b.b===e.attacker&&!b.out);
             if(id===7&&side&&e.player===pawn){
                 g.hp=Math.max(0,g.hp-Math.ceil(e.damage));if(!g.hp)g.stop=now();
             }
             const b=g.group.find(a=>a.b===e.player&&!a.out);
-            if(b&&e.attacker===pawn&&e.weapon&&g.shots&&g.credited!==g.shots){
+            if(b&&!b.reset&&e.attacker===pawn&&e.weapon&&e.weapon===g.weapon&&g.seen&&g.credited!==g.shots&&
+               (id!==10||g.exposed&&!g.retire&&now()<g.expires)){
+                g.contacts++;
                 g.credited=g.shots;
                 if(id===10){
-                    if(g.exposed&&!g.retire){hit(e.hitGroup===1);g.rx+=now()-g.appeared;g.times++;g.retire=true}
+                    hit(e.hitGroup===1);g.rx+=now()-g.appeared;g.times++;g.retire=true;
                 }
                 else if(arena()){
-                    if(b.reset)return {abort:true};
                     if(id===11&&e.hitGroup!==1){g.streak=0;notice(tr('Aim at the head','Цельтесь в голову'),.55)}
                     else if(id===13&&!g.stopped){g.streak=0;notice(tr('Stop before shooting','Сначала остановитесь'),.55)}
                     else{
@@ -383,12 +465,19 @@ const mode=(()=>{
                 target?.Move({position:V(g.x,896,g.z)});
             }
         }
-        const detail=id===7?g.hits+' / '+count+'    ·    '+g.hp+' HP':(id===12?tr('Wave ','Волна ')+g.wave+'   ·   ':id===13?Math.round(speed(pawn.GetAbsVelocity()))+' u/s   ·   ':'')+g.score+'    /    '+g.hits+' '+tr('hits','поп.')+'    ·    '+Math.round(100*g.hits/Math.max(g.shots,1))+'%';
+        const stats=(id===5?(g.samples?units(spread(g)):'—')+' · '+g.samples+'/'+g.shots:
+            id===7?g.hits+'/'+count+' · '+g.hp+' HP':
+            (id===12?tr('Wave ','Волна ')+g.wave+' · ':id===13?Math.round(speed(pawn.GetAbsVelocity()))+' u/s · ':'')+
+            units(g.score))+' · '+tr('acc ','точн. ')+accuracy(g);
         const motion=arena()?styles()[style]+'    ·    ':'';
-        bar(title(id)+'     '+(id===5&&!timed()?g.shots+' / 30':left.toFixed(1)+' s'),detail,motion+'E   /   '+tr('Menu','Меню')+'      '+guns[gun][0]);
+        bar(title(id)+'     '+(id===5&&!timed()?g.shots+' / 30':left.toFixed(1)+' s'),stats,motion+'E   /   '+tr('Menu','Меню')+'      '+guns[gun][0]);
     }
-    Instance.OnGunFire(({weapon})=>{if(weapon.GetOwner()===pawn)shot()});
-    Instance.OnBulletImpact(({weapon,position})=>{if(weapon.GetOwner()===pawn)impact(position)});
+    Instance.OnGunFire(({weapon})=>{if(weapon.GetOwner()===pawn)shot(weapon)});
+    Instance.OnBulletImpact(({weapon,position})=>{
+        if(weapon.GetOwner()!==pawn)return;
+        const {x,y,z}=position;
+        ballistic(weapon,()=>impact(V(x,y,z),weapon));
+    });
     function chat(t){
         const preset=/^!aim\s+(7|12|13|14)\s+(hold|short|rush|orbit|long)(?:\s+([1-9]|1[0-9]|20))?$/i.exec(t);
         if(preset){
@@ -399,6 +488,6 @@ const mode=(()=>{
         const drill=/^!aim\s+(1[0-4]|[1-9])$/i.exec(t);
         if(drill){stop();id=Number(drill[1])-1;start()}
     }
-    return {paint,action,open,chat,close:start,stop,tick,damage,ready(){page='home';summary='';clear()}};
+    return {paint,action,open,chat,close:start,stop,tick,damage:playerDamage,ready(){page='home';summary='';clear()}};
 })();
 

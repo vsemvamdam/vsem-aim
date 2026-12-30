@@ -3,7 +3,7 @@
     const moves=()=>ru?['Смешанно','На месте','Только бег']:['Mixed','Hold','Run only'];
     let runners=0;
     function cover(g,b,t){
-        g.exposed=false;g.showAt=t+.32;g.retire=false;
+        g.exposed=false;g.seen=false;g.showAt=t+.32;g.retire=false;
         b.Teleport({position:V(0,365,4),velocity:V()});
     }
     function pop(g,b,t){
@@ -35,6 +35,6 @@
             runTo(b,x,q.y,V(g.dir*g.velocity,0,0),dir);
         }
         const head=tr('Range   ','Полигон   ')+(timed()?(g.duration-t+g.begin).toFixed(1)+' s':g.n+' / 30');
-        const stats=g.hits+tr(' hits',' попаданий')+'  ·  '+g.hs+' HS  ·  '+(g.times?Math.round(g.rx*1000/g.times)+' ms':'—');
+        const stats=g.hits+tr(' hits',' попаданий')+'  ·  '+g.hs+' HS  ·  '+meanTime(g)+' · '+tr('acc ','точн. ')+accuracy(g);
         bar(head,stats,speeds()[pace]+'    /    '+moves()[runners]+'     E   '+tr('Menu','Меню'));
     }
